@@ -1,3 +1,29 @@
+<?php 
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $email = trim($_POST['email'] ?? '');
+    $password = $_POST['password'] ?? '';
+
+    if ($email === '' || $password === '') {
+        header('Location: login.php?error=1');
+        exit;
+    };
+
+    require './config/database.php';
+
+    $query = 'SELECT id, password FROM users WHERE email = ? LIMIT 1';
+    $stmt = $conn->prepare($query);
+    $stmt->execute([$email]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
+    if(!$user || !password_verify($password, $user['password'])){
+    header('Location: /login.php?error=2');
+    exit;
+    };
+    session_start();
+    $_SESSION['id'] = $user['id'];
+    header("Location: dashboard.php");
+    };
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,9 +35,8 @@
 
 <body class="min-h-screen flex flex-col lg:flex-row bg-white font-sans antialiased">
 
-  <!-- القسم الأيسر (يظهر فقط في الشاشات الكبيرة lg فأكثر) -->
   <header class="hidden lg:flex lg:w-1/2 relative overflow-hidden flex-col justify-between p-12 xl:p-16 text-white bg-gradient-to-br from-[#1338B1] via-[#173EB8] to-[#1D4ED8]">
-    
+
     <!-- الدوائر الزرقاء الخلفية المطابقة للصورة -->
     <div class="pointer-events-none absolute -bottom-32 -right-24 w-[480px] h-[480px] rounded-full bg-blue-500/20"></div>
     <div class="pointer-events-none absolute bottom-16 right-16 w-[300px] h-[300px] rounded-full bg-blue-400/20"></div>
@@ -88,7 +113,7 @@
         <p class="text-gray-500 text-sm mt-2">Enter your email and password.</p>
       </div>
 
-      <form method="post" class="space-y-5">
+      <form method="post" id="loginForm" class="space-y-5" novalidate>
 
         <!-- حقل الإيميل -->
         <div>
@@ -99,11 +124,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
             </span>
-            <input type="email" id="email" name="email" required placeholder="you@example.com"
+            <input type="email" id="email" name="email" placeholder="you@example.com"
                    class="w-full pl-11 pr-4 py-2.5 text-sm text-gray-900 bg-white border border-gray-300 rounded-lg
                           outline-none transition
                           focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15">
           </div>
+          <span id="emailError" class="block mt-1 text-xs font-medium text-red-600" role="alert"></span>
         </div>
 
         <!-- حقل كلمة المرور -->
@@ -115,11 +141,12 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
               </svg>
             </span>
-            <input type="password" id="password" name="password" required placeholder="••••••••"
+            <input type="password" id="password" name="password" placeholder="••••••••"
                    class="w-full pl-11 pr-4 py-2.5 text-sm text-gray-900 bg-white border border-gray-300 rounded-lg
                           outline-none transition
                           focus:border-blue-500 focus:ring-4 focus:ring-blue-500/15">
           </div>
+          <span id="passwordError" class="block mt-1 text-xs font-medium text-red-600" role="alert"></span>
         </div>
 
         <!-- زر الدخول -->
@@ -133,11 +160,13 @@
         <p class="text-center text-sm text-gray-500 pt-2">
           No account?
           <a href="register.php" class="text-[#1D63EC] hover:text-blue-700 font-semibold">Register</a>
+          <span id="Error" class="block mt-1 text-xs font-medium text-red-600" role="alert"></span>
         </p>
 
       </form>
     </div>
   </main>
 
+  <script src="./js/login.js" type="module" defer></script>
 </body>
 </html>
