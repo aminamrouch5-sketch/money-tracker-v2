@@ -10,7 +10,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     require './config/database.php';
 
-    $query = 'SELECT id, password FROM users WHERE email = ? LIMIT 1';
+    $query = 'SELECT id,name,nickname,email,password FROM users WHERE email = ? LIMIT 1';
     $stmt = $conn->prepare($query);
     $stmt->execute([$email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -19,7 +19,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
     };
     session_start();
+    print_r($user);
     $_SESSION['id'] = $user['id'];
+    $_SESSION['name'] = $user['name'];
+    $_SESSION['nickname'] = $user['nickname'];
+    $_SESSION['email']= $user['email'];
+    print_r($_SESSION);
     header("Location: dashboard.php");
     };
 

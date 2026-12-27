@@ -1,3 +1,29 @@
+<?php
+session_start();
+require './config/database.php';
+$currentMonth = date('m');
+$currentYear = date('Y');
+$userid = $_SESSION['id'];
+$user_name= $_SESSION['name'];
+$user_nickname = $_SESSION['nickname'];
+$user_email = $_SESSION['email'];
+
+$query = 'SELECT SUM(amount) AS Summ FROM transictions WHERE type = ? AND user_id = ?';
+$stm = $conn->prepare($query);
+$stm->execute(['income',$userid]);
+$SumIncome = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
+$stm->execute(['expense',$userid]);
+$SumExpense = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
+
+$query = 'SELECT SUM(amount) AS Summ FROM transictions WHERE type = ? AND user_id = ? AND MONTH(transiction_date) = ? AND YEAR(transiction_date) = ?';
+$stm = $conn -> prepare($query);
+$stm->execute(['income',$userid,$currentMonth,$currentYear]);
+$sumMonthIncome = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
+$stm->execute(['expense',$userid,$currentMonth,$currentYear]);
+$sumMonthExpense = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
+
+
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -9,10 +35,8 @@
 
 <body class="min-h-screen flex flex-col lg:flex-row bg-gray-50 text-gray-900">
 
-  <!-- الشريط الجانبي (Desktop) / شريط علوي بسيط (Mobile) -->
   <aside class="bg-blue-800 text-white lg:w-64 flex flex-col justify-between p-4 lg:p-6">
     <div>
-      <!-- الشعار -->
       <div class="flex items-center justify-between lg:justify-start gap-3 mb-4 lg:mb-8">
         <div class="flex items-center gap-3">
           <div class="w-9 h-9 bg-white rounded-lg flex items-center justify-center text-blue-800 font-bold">
@@ -21,11 +45,9 @@
           <span class="text-lg font-bold">Money Tracker</span>
         </div>
 
-        <!-- زر تسجيل خروج سريع في الهاتف -->
         <a href="login.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
       </div>
 
-      <!-- روابط التنقل -->
       <nav class="flex lg:flex-col gap-2 overflow-x-auto">
         <a href="dashboard.php" class="bg-white text-blue-900 font-semibold px-4 py-2.5 rounded-lg whitespace-nowrap">
           Dashboard
@@ -42,40 +64,36 @@
       </nav>
     </div>
 
-    <!-- تسجيل الخروج (Desktop) -->
     <a href="login.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
       Log out
     </a>
   </aside>
 
-  <!-- المحتوى الرئيسي -->
   <main class="flex-1 p-5 lg:p-8 space-y-6">
 
-    <!-- الهيدر العلوي -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
       <div>
         <h1 class="text-2xl lg:text-3xl font-bold">Dashboard</h1>
-        <p class="text-sm text-gray-500">Hello Salma, here is where you stand today.</p>
+        <p class="text-sm text-gray-500">Hello <?= $user_name ?>, here is where you stand today.</p>
       </div>
 
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-800 font-bold flex items-center justify-center text-sm">
-          SB
+          <?= mb_substr($user_name, 0, 1, 'UTF-8');mb_substr($user_nickname, 0, 1, 'UTF-8'); ?>
         </div>
         <div class="text-sm">
-          <p class="font-semibold">Salma Benali</p>
-          <p class="text-gray-500 text-xs">salma@test.ma</p>
+          <p class="font-semibold"><?= $user_name . " " . $user_nickname; ?></p>
+          <p class="text-gray-500 text-xs"><?= $user_email;?></p>
         </div>
       </div>
     </div>
 
-    <!-- الكروت الثلاثة العلوية -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
       <div class="bg-white border border-gray-200 rounded-xl p-5 flex items-center gap-4">
         <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">↗</div>
         <div>
           <p class="text-xs text-gray-500">Total income</p>
-          <p class="text-2xl font-bold">12 500,00 DH</p>
+          <p class="text-2xl font-bold"><?=$SumIncome;?> DH</p>
         </div>
       </div>
 
@@ -83,7 +101,7 @@
         <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">↘</div>
         <div>
           <p class="text-xs text-gray-500">Total expenses</p>
-          <p class="text-2xl font-bold">8 340,00 DH</p>
+          <p class="text-2xl font-bold"><?=$SumExpense;?> DH</p>
         </div>
       </div>
 
@@ -95,27 +113,26 @@
         </div>
         <div>
           <p class="text-xs text-blue-100">Balance</p>
-          <p class="text-2xl font-bold">4 160,00 DH</p>
+          <p class="text-2xl font-bold"><?=(float) $SumIncome - (float) $SumExpense;?> DH</p>
         </div>
       </div>
     </div>
 
-    <!-- ملخص هذا الشهر + الإجراءات السريعة -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 bg-white border border-gray-200 rounded-xl p-5">
         <div class="flex items-center justify-between mb-4">
           <h2 class="font-semibold">This month</h2>
-          <span class="text-xs bg-blue-50 text-blue-700 font-medium px-3 py-1 rounded-full">December 2026</span>
+          <span class="text-xs bg-blue-50 text-blue-700 font-medium px-3 py-1 rounded-full"><?=date('F')?> <?=$currentYear?></span>
         </div>
 
         <div class="flex gap-8">
           <div>
             <p class="text-xs text-gray-500">Income</p>
-            <p class="text-xl font-bold text-blue-700">3 000,00 DH</p>
+            <p class="text-xl font-bold text-blue-700"><?=$sumMonthIncome?> DH</p>
           </div>
           <div>
             <p class="text-xs text-gray-500">Expenses</p>
-            <p class="text-xl font-bold">1270,00 DH</p>
+            <p class="text-xl font-bold"><?=$sumMonthExpense?> DH</p>
           </div>
         </div>
       </div>
@@ -133,7 +150,6 @@
       </div>
     </div>
 
-    <!-- جدول آخر العمليات -->
     <div class="bg-white border border-gray-200 rounded-xl p-5">
       <h2 class="font-semibold mb-4">Latest transactions</h2>
 
@@ -148,42 +164,38 @@
             </tr>
           </thead>
           <tbody class="divide-y">
-            <tr>
-              <td class="py-3 pr-4">18/12/2026</td>
-              <td class="py-3 pr-4">Groceries</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Food</span></td>
-              <td class="py-3 text-right font-semibold">- 250,00 DH</td>
-            </tr>
-            <tr>
-              <td class="py-3 pr-4">15/12/2026</td>
-              <td class="py-3 pr-4">Freelance project</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Freelance</span></td>
-              <td class="py-3 text-right font-semibold text-blue-700">+ 1 200,00 DH</td>
-            </tr>
-            <tr>
-              <td class="py-3 pr-4">12/12/2026</td>
-              <td class="py-3 pr-4">Train ticket</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Transport</span></td>
-              <td class="py-3 text-right font-semibold">- 180,00 DH</td>
-            </tr>
-            <tr>
-              <td class="py-3 pr-4">10/12/2026</td>
-              <td class="py-3 pr-4">Fuel</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Transport</span></td>
-              <td class="py-3 text-right font-semibold">- 300,00 DH</td>
-            </tr>
-            <tr>
-              <td class="py-3 pr-4">08/12/2026</td>
-              <td class="py-3 pr-4">Gym membership</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Sport</span></td>
-              <td class="py-3 text-right font-semibold">- 100,00 DH</td>
-            </tr>
-            <tr>
-              <td class="py-3 pr-4">01/12/2026</td>
-              <td class="py-3 pr-4">Salary</td>
-              <td class="py-3 pr-4"><span class="bg-blue-50 text-blue-700 text-xs px-2.5 py-1 rounded-full">Salary</span></td>
-              <td class="py-3 text-right font-semibold text-blue-700">+ 1 800,00 DH</td>
-            </tr>
+           <?php
+$query = 'SELECT transictions.*,categories.name FROM transictions LEFT JOIN categories ON transictions.category_id = categories.id ORDER BY transictions.transiction_date DESC';
+$stmt  = $conn->prepare($query);
+$stmt->execute();
+$data  = $stmt->fetchAll(PDO::FETCH_ASSOC);
+foreach ($data as $row) {
+    $amount = htmlspecialchars($row['amount']);
+    $date   = htmlspecialchars($row['transiction_date']);
+    $name   = htmlspecialchars($row['descriptions']);
+    $type   = htmlspecialchars($row['type']);
+    $categoryname = htmlspecialchars($row['name']);
+
+    if ($type === 'income') {
+        $sign  = '+';
+        $color = 'text-blue-700';
+        $badge = 'bg-blue-50 text-blue-700';
+    } else {
+        $sign  = '-';
+        $color = 'text-slate-900';
+        $badge = 'bg-slate-100 text-slate-700';
+    }
+
+    echo <<<HTML
+<tr>
+  <td class="py-3 pr-4">$date</td>
+  <td class="py-3 pr-4">$name</td>
+  <td class="py-3 pr-4"><span class="$badge text-xs px-2.5 py-1 rounded-full">$categoryname</span></td>
+  <td class="py-3 text-right font-semibold $color">$sign $amount DH</td>
+</tr>
+HTML;
+}
+?>
           </tbody>
         </table>
       </div>

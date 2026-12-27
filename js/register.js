@@ -26,7 +26,6 @@ else{
     EmailSpan.classList.add('hidden')
 }
 
-
 form.addEventListener('submit', (e) => {
   const ok1 = checkName(firstName, firstError, LETTER_REGEX);
   const ok2 = checkName(nickName, nickError, LETTER_REGEX);
