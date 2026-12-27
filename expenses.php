@@ -1,5 +1,5 @@
 <?php
-session_start();
+require './includes/auth.php';
 require './config/database.php';
 
 function validateDate($date, $format = 'Y-m-d') {
@@ -47,27 +47,27 @@ $user_name     = $_SESSION['name'] ?? '';
 $user_nickname = $_SESSION['nickname'] ?? '';
 $user_email    = $_SESSION['email'] ?? '';
 
-$query = 'SELECT id, name FROM categories';
+$query = 'SELECT id, name FROM categories WHERE user_id = ?';
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $query = "SELECT transictions.*, categories.name
           FROM transictions
           INNER JOIN categories ON categories.id = transictions.category_id
-          WHERE transictions.type = 'expense'";
+          WHERE transictions.type = 'expense' AND transictions.user_id = ?";
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $transictions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$query = "SELECT SUM(amount) FROM transictions WHERE type = 'expense'";
+$query = "SELECT SUM(amount) FROM transictions WHERE type = 'expense' AND user_id = ?";
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $sumExpense = $stmt->fetch(PDO::FETCH_ASSOC)['SUM(amount)'];
 
-$query = "SELECT COUNT(id) AS c FROM transictions WHERE type = 'expense'";
+$query = "SELECT COUNT(id) AS c FROM transictions WHERE type = 'expense' AND user_id = ?";
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $countExpense = $stmt->fetch(PDO::FETCH_ASSOC)['c'];
 
 $rows = [];
@@ -88,8 +88,8 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
 
     $categoryId = (int) $select;
 
-    $check = $conn->prepare('SELECT 1 FROM categories WHERE id = ?');
-    $check->execute([$categoryId]);
+    $check = $conn->prepare('SELECT 1 FROM categories WHERE id = ? AND (user_id IS NULL OR user_id = ?)');
+    $check->execute([$categoryId, $userid]);
     if (!$check->fetch()) {
         header('Location: expenses.php');
         exit;
@@ -108,11 +108,12 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
               INNER JOIN categories c ON c.id = t.category_id
               WHERE t.type = 'expense'
                 AND c.id = ?
+                AND t.user_id = ?
                 AND t.transiction_date BETWEEN ? AND ?
               {$sortOrder}";
 
     $stmt = $conn->prepare($query);
-    $stmt->execute([$categoryId, $from, $to]);
+    $stmt->execute([$categoryId, $userid, $from, $to]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 ?>
@@ -136,7 +137,7 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
           </div>
           <span class="text-lg font-bold">Money Tracker</span>
         </div>
-        <a href="login.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
+        <a href="logout.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
       </div>
 
       <nav class="flex lg:flex-col gap-2 overflow-x-auto">
@@ -155,7 +156,7 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
       </nav>
     </div>
 
-    <a href="login.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
+    <a href="logout.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
       Log out
     </a>
   </aside>

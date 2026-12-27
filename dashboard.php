@@ -1,12 +1,12 @@
 <?php
-session_start();
+require './includes/auth.php';
 require './config/database.php';
 $currentMonth = date('m');
 $currentYear = date('Y');
 $userid = $_SESSION['id'];
-$user_name= $_SESSION['name'];
-$user_nickname = $_SESSION['nickname'];
-$user_email = $_SESSION['email'];
+$user_name = htmlspecialchars($_SESSION['name'], ENT_QUOTES, 'UTF-8');
+$user_nickname = htmlspecialchars($_SESSION['nickname'], ENT_QUOTES, 'UTF-8');
+$user_email = htmlspecialchars($_SESSION['email'], ENT_QUOTES, 'UTF-8');
 
 $query = 'SELECT SUM(amount) AS Summ FROM transictions WHERE type = ? AND user_id = ?';
 $stm = $conn->prepare($query);
@@ -45,7 +45,7 @@ $sumMonthExpense = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
           <span class="text-lg font-bold">Money Tracker</span>
         </div>
 
-        <a href="login.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
+        <a href="logout.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
       </div>
 
       <nav class="flex lg:flex-col gap-2 overflow-x-auto">
@@ -64,7 +64,7 @@ $sumMonthExpense = $stm->fetch(PDO::FETCH_ASSOC)['Summ'] ?? 0;
       </nav>
     </div>
 
-    <a href="login.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
+    <a href="logout.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
       Log out
     </a>
   </aside>

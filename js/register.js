@@ -3,7 +3,6 @@ import { checkEmail, checkName, checkPassword } from './validation.js';
 const form = document.getElementById('registerForm');
 const params = new URLSearchParams(document.location.search);
 const ErrorEmail = params.get('error')
-console.log(ErrorEmail)
 const firstName = document.getElementById('first_name');
 const nickName = document.getElementById('nick_name');
 const email = document.getElementById('email');
@@ -18,9 +17,8 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
 const LETTER_REGEX = /^[A-Za-z]{5,12}$/;
 
-if(!ErrorEmail!==null){
+if(ErrorEmail === 'email_taken'){
     EmailSpan.classList.remove('hidden')
-    console.log(1)
 }
 else{
     EmailSpan.classList.add('hidden')

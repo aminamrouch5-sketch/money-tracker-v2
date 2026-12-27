@@ -1,70 +1,41 @@
-<!DOCTYPE html>
-<html lang="en">
-
-
-
-
-
-
-  <?php
-        require './config/database.php';
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+<?php
+require './config/database.php';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $name     = trim($_POST['first_name'] ?? '');
     $nickname = trim($_POST['nick_name'] ?? '');
     $email    = trim($_POST['email'] ?? '');
-    $password = trim($_POST['password'] ?? '');
-    $tz = new DateTimeZone('Africa/Casablanca'); 
+    $password = $_POST['password'] ?? '';
+    $tz = new DateTimeZone('Africa/Casablanca');
     $now = new DateTimeImmutable('now', $tz);
-    $sqlDatetime = $now->format('Y-m-d H:i:s'); 
+    $sqlDatetime = $now->format('Y-m-d H:i:s');
 
-    $nameValid     = preg_match('/^[a-zA-Z]/', $name);
-    $nickValid     = preg_match('/^[a-zA-Z]/', $nickname);
+    $nameValid     = preg_match('/^[A-Za-z]{5,12}$/', $name);
+    $nickValid     = preg_match('/^[A-Za-z]{5,12}$/', $nickname);
     $emailValid    = filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
     $passwordValid = preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $password);
 
-    if ($name === '' ||$nickname === '' || $email === '' || $password === '' || !$nameValid || !$nickValid ||!$emailValid || !$passwordValid) {
-        header('Location: /register.php?error=bad_request');
-        header('x-Error: bad_request');
+    if ($name === '' || $nickname === '' || $email === '' || $password === '' || !$nameValid || !$nickValid || !$emailValid || !$passwordValid) {
+        header('Location: register.php?error=bad_request');
+        exit;
+    }
+
+    $check = $conn->prepare('SELECT 1 FROM users WHERE email = ?');
+    $check->execute([$email]);
+    if ($check->fetch()) {
+        header('Location: register.php?error=email_taken');
         exit;
     }
 
     $passwordHash = password_hash($password, PASSWORD_DEFAULT);
-    $check = $conn->prepare('SELECT 1 FROM users WHERE email = ?');
-    $check->execute([$email]);
-    if ($check->fetch()) {
-      header('Location: register.php?error=email_taken');
-      exit;
-    }
     $query = 'INSERT INTO users (name,nickname,date_create,email,password) VALUES (?,?,?,?,?)';
     $command = $conn->prepare($query);
     $command->execute([$name,$nickname,$sqlDatetime,$email,$passwordHash]);
     header('Location: login.php');
-
-
-
+    exit;
 }
- 
- 
- ?>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+?>
+<!DOCTYPE html>
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">

@@ -28,11 +28,11 @@ if (
 
 $categoryId = (int) $categoryRaw;
 
-$check = $conn->prepare('SELECT 1 FROM categories WHERE id = ?');
-$check->execute([$categoryId]);
+$check = $conn->prepare('SELECT 1 FROM categories WHERE id = ? AND  user_id = ?');
+$check->execute([$categoryId, $userId]);
 
 if (!$check->fetch(PDO::FETCH_ASSOC)) {
-    header('Location: {$_SERVER["HTTP_REFERER"]}?error=1');
+    header('Location: ' . ($type === 'income' ? 'incomes.php' : 'expenses.php') . '?error=1');
     exit;
 }
 
@@ -49,7 +49,7 @@ $stmt->execute([
     $userId,
 ]);
 
-header("Location: {$_SERVER['HTTP_REFERER']}?succes=true");
+header('Location: ' . ($type === 'income' ? 'incomes.php' : 'expenses.php') . '?succes=true');
 exit;
 }
 else if ($_SERVER['REQUEST_METHOD'] === 'PATCH') {
@@ -72,6 +72,13 @@ else if ($_SERVER['REQUEST_METHOD'] === 'PATCH') {
         || !preg_match('/^[a-zA-Z][a-zA-Z ]{4,29}$/', $description)
         || !preg_match('/^[0-9]{1,5}(\.[0-9]{1,2})?$/', (string) $amount) || (float) $amount <= 0
     ) {
+        http_response_code(400);
+        exit;
+    }
+
+    $check = $conn->prepare('SELECT 1 FROM categories WHERE id = ? AND user_id = ?');
+    $check->execute([(int) $categoryRaw, (int) $userId]);
+    if (!$check->fetch(PDO::FETCH_ASSOC)) {
         http_response_code(400);
         exit;
     }

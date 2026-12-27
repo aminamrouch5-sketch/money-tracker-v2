@@ -1,4 +1,5 @@
-<?php 
+<?php
+session_start();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
@@ -6,7 +7,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($email === '' || $password === '') {
         header('Location: login.php?error=1');
         exit;
-    };
+    }
 
     require './config/database.php';
 
@@ -14,20 +15,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $stmt = $conn->prepare($query);
     $stmt->execute([$email]);
     $user = $stmt->fetch(PDO::FETCH_ASSOC);
-    if(!$user || !password_verify($password, $user['password'])){
-    header('Location: /login.php?error=2');
-    exit;
-    };
-    session_start();
-    print_r($user);
+    if (!$user || !password_verify($password, $user['password'])) {
+        header('Location: login.php?error=2');
+        exit;
+    }
+    session_regenerate_id(true);
     $_SESSION['id'] = $user['id'];
     $_SESSION['name'] = $user['name'];
     $_SESSION['nickname'] = $user['nickname'];
-    $_SESSION['email']= $user['email'];
-    print_r($_SESSION);
-    header("Location: dashboard.php");
-    };
-
+    $_SESSION['email'] = $user['email'];
+    header('Location: dashboard.php');
+    exit;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">

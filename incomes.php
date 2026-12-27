@@ -1,4 +1,5 @@
 <?php
+require './includes/auth.php';
 require './config/database.php';
 function validateDate($date, $format = 'Y-m-d') {
     if (!is_string($date)) return false;
@@ -48,25 +49,25 @@ $user_name = $_SESSION['name'];
 $user_nickname = $_SESSION['nickname'];
 $user_email = $_SESSION['email'];
 
-$query = 'SELECT id,name FROM categories';
+$query = 'SELECT id, name FROM categories WHERE user_id IS NULL OR user_id = ?';
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-$query = "SELECT transictions.*,categories.name from transictions,categories WHERE type='income' AND categories.id=transictions.category_id;";
+$query = "SELECT transictions.*,categories.name from transictions,categories WHERE type='income' AND categories.id=transictions.category_id AND transictions.user_id = ?;";
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $transictions = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 
-$query = "SELECT SUM(amount) FROM transictions WHERE type='income'";
+$query = "SELECT SUM(amount) FROM transictions WHERE type='income' AND user_id = ?";
 $stmt = $conn->prepare($query);
-$stmt->execute();
-$sumIncome = $stmt->fetch(PDO::FETCH_ASSOC)['SUM(amount)'];
+$stmt->execute([$userid]);
+$sumIncome = $stmt->fetch(PDO::FETCH_ASSOC)['SUM(amount)'] ?? 0;
 
-$query = "SELECT COUNT(id) AS c FROM transictions WHERE type='income'";
+$query = "SELECT COUNT(id) AS c FROM transictions WHERE type='income' AND user_id = ?";
 $stmt = $conn->prepare($query);
-$stmt->execute();
+$stmt->execute([$userid]);
 $countIncome = $stmt->fetch(PDO::FETCH_ASSOC)['c'];
 
 if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
@@ -86,8 +87,8 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
 
     $categoryId = (int) $select;
 
-    $check = $conn->prepare('SELECT 1 FROM categories WHERE id = ?');
-    $check->execute([$categoryId]);
+    $check = $conn->prepare('SELECT 1 FROM categories WHERE id = ? AND (user_id IS NULL OR user_id = ?)');
+    $check->execute([$categoryId, $userid]);
     if (!$check->fetch()) {
         header('Location: incomes.php');
         exit;
@@ -107,11 +108,12 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
               INNER JOIN categories c ON c.id = t.category_id
               WHERE t.type = 'income'
                 AND c.id = ?
+                AND t.user_id = ?
                 AND t.transiction_date BETWEEN ? AND ?
               {$sortOrder}";
 
     $stmt = $conn->prepare($query);
-    $stmt->execute([$categoryId, $from, $to]);
+    $stmt->execute([$categoryId, $userid, $from, $to]);
     $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
 }
 ?>
@@ -139,7 +141,7 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
         </div>
 
         <!-- تسجيل خروج سريع في الهاتف -->
-        <a href="login.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
+        <a href="logout.php" class="lg:hidden text-sm text-blue-100 hover:text-white">Log out</a>
       </div>
 
       <!-- روابط التنقل -->
@@ -160,7 +162,7 @@ if (isset($_GET['select'], $_GET['from'], $_GET['sort'], $_GET['to'])) {
     </div>
 
     <!-- تسجيل الخروج (Desktop) -->
-    <a href="login.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
+    <a href="logout.php" class="hidden lg:flex items-center gap-2 text-blue-100 hover:text-white px-4 py-2">
       Log out
     </a>
   </aside>
